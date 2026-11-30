@@ -8,7 +8,9 @@
  * afterSubmit (CREATE only)  emails the customer when an invoice is created.
 
  * beforeLoad (VIEW, EDIT)    shows a banner once expired_reminder has been initiated,
- *                            reading the fields stamped on the invoice
+ *                            reading the fields stamped on the invoice, and attaches
+ *                            the client script that draws the same banner in the DOM
+ *                            while the invoice is being edited.
  *
  */
 define(
@@ -54,6 +56,9 @@ define(
         const { type, form, newRecord: invoiceRecord } = scriptContext;
         const eventTypes = scriptContext.UserEventType;
 
+        // Gives the client script its pageInit so it can draw the DOM banner in edit mode.
+        form.clientScriptModulePath = './CFA_CS_Invoice_ExpiredReminder_Banner.js';
+
         if (type === eventTypes.COPY) {
             clearExpiredReminderFields(invoiceRecord);
             return;
@@ -64,6 +69,11 @@ define(
         }
 
         if (!invoiceRecord.getValue(InvoiceField.LEVEL)) {
+            return;
+        }
+
+        // A paid invoice has nothing outstanding, so the reminder banner no longer applies.
+        if (!(Number(invoiceRecord.getValue('amountremaining')) > 0)) {
             return;
         }
 
